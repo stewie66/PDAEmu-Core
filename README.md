@@ -94,6 +94,6 @@ The files that are new here, by Stewart Dunn, are published so that the core is 
 `psion_bridge`, `rom_code.h`, `machine_state` and `network_card.h`, © 2026 Stewart Dunn, and they don't have
 an open-source licence.
 
-[NOTICE.md](NOTICE.md) is the original project's, and also lists parts that aren't included here.
+[NOTICE.md](NOTICE.md) credits the authors of these parts. It's shortened from the original project's.
 
 PDAEmu isn't connected with Psion, or endorsed by any of the authors above.
