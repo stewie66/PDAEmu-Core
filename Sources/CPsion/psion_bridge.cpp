@@ -2,11 +2,14 @@
 // Copyright (c) 2026 Stewart Dunn.
 #include "psion_bridge.h"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <new>
 #include <vector>
 
+#include "core/revo.h"
 #include "core/series3c.h"
 #include "core/series7.h"
 #include "core/windermere.h"
@@ -64,6 +67,9 @@ constexpr int32_t kSeries3mxClockSpeed = 27'648'000;
 constexpr int kPackSlot = 0;
 constexpr int kRamPack = static_cast<int>(PsionSSD::Type::Ram);
 
+/// The names a Revo's ROM gives the machine. No other machine's ROM has them.
+constexpr char kRevoNames[] = "REVO-PRO\0\0\0\0REVO";
+
 /// The kernel's variables, found by tracing it.
 struct KernelVariables {
   uint32_t schedulerLock;
@@ -72,7 +78,13 @@ struct KernelVariables {
   uint32_t eventRequest;
 };
 constexpr KernelVariables kStrongArmVariables = {0x800007f0, 0x80000b54, 0x80000b58, 0x80000b68};
-constexpr KernelVariables kWindermereVariables = {0x80000854, 0x80000bbc, 0x80000bc0, 0x80000bd0};
+constexpr KernelVariables kSeries5mxVariables = {0x80000854, 0x80000bbc, 0x80000bc0, 0x80000bd0};
+constexpr KernelVariables kRevoVariables = {0x800008d4, 0x80000c3c, 0x80000c40, 0x80000c50};
+
+const KernelVariables &kernelVariables(const PsionMachineRef *machine) {
+  if (machine->strongArm) return kStrongArmVariables;
+  return machine->model == PSION_REVO ? kRevoVariables : kSeries5mxVariables;
+}
 
 uint32_t readWord(PsionMachineRef *machine, uint32_t address) {
   return machine->base().readVirtualDebug(address, ARM710::V32).value_or(0);
@@ -141,6 +153,11 @@ void findCode(PsionMachineRef *machine) {
   }
 }
 
+bool isRevo(const uint8_t *rom, size_t size) {
+  const uint8_t *end = rom + std::min(size, RomCode::kSearchBytes);
+  return std::search(rom, end, std::begin(kRevoNames), std::end(kRevoNames)) != end;
+}
+
 /// The core makes the clicks, not EPOC, so it has to be told whether EPOC's settings allow them.
 void updateClicks(PsionMachineRef *machine, uint32_t setting) {
   if (!machine->strongArm) return;  // EPOC makes its own on a Series 5mx.
@@ -152,7 +169,7 @@ void updateClicks(PsionMachineRef *machine, uint32_t setting) {
 bool psion_identify_rom(const uint8_t *rom, size_t size, PsionMachineModel *model) {
   constexpr char kNetBookMarker[] = "EPOCARM ROM";
   constexpr size_t kSeries7Size = 16 * 1024 * 1024;
-  constexpr size_t kSmallestSeries5mxSize = 10'000'000;  // A Revo is much the same, but smaller.
+  constexpr size_t kSmallestSeries5mxSize = 10'000'000;
 
   if (size > kNetBookHeaderSize &&
       std::memcmp(rom, kNetBookMarker, sizeof(kNetBookMarker) - 1) == 0) {
@@ -170,6 +187,10 @@ bool psion_identify_rom(const uint8_t *rom, size_t size, PsionMachineModel *mode
     *model = PSION_SERIES_3MX;
     return true;
   }
+  if (isRevo(rom, size)) {
+    *model = PSION_REVO;
+    return RomCode::find(rom, size, RomCode::kWindermereClock) != 0;
+  }
   *model = PSION_SERIES_5MX;
   return size >= kSmallestSeries5mxSize &&
          RomCode::find(rom, size, RomCode::kWindermereClock) != 0;
@@ -182,6 +203,10 @@ PsionMachineRef *psion_create(PsionMachineModel model, const uint8_t *rom, size_
     case PSION_SERIES_7: machine->strongArm = std::make_unique<Series7::Emulator>(); break;
     case PSION_NETBOOK: machine->strongArm = std::make_unique<Series7::NetBookEmulator>(); break;
     case PSION_SERIES_5MX: machine->windermere = std::make_unique<Windermere::Emulator>(); break;
+    case PSION_REVO:
+      machine->windermere = std::make_unique<Revo::Emulator>();
+      machine->windermere->setVariant(Windermere::Variant::Revo);
+      break;
     case PSION_SERIES_3MX: {
       Series3c::Config config;
       config.model = Series3c::Model::Series3mx;
@@ -217,7 +242,8 @@ void psion_destroy(PsionMachineRef *machine) { delete machine; }
 
 size_t psion_ram_size(PsionMachineModel model) {
   switch (model) {
-    case PSION_SERIES_5MX: return Windermere::Emulator::kPsionRamSize;
+    case PSION_SERIES_5MX:
+    case PSION_REVO: return Windermere::Emulator::kPsionRamSize;
     case PSION_SERIES_3MX: return Series3c::Emulator::kPsionRamSize;
     case PSION_SERIES_7:
     case PSION_NETBOOK: break;
@@ -237,7 +263,7 @@ bool psion_run_until_idle(PsionMachineRef *machine) {
   constexpr uint32_t kIdleCodeSize = 60;
   constexpr int kSlices = 64;
 
-  const auto &variables = machine->strongArm ? kStrongArmVariables : kWindermereVariables;
+  const auto &variables = kernelVariables(machine);
   const auto isWaiting = [&] {
     if (machine->windermere) return machine->windermere->isIdle();
     return machine->base().getRealPC() - machine->idleCode < kIdleCodeSize;

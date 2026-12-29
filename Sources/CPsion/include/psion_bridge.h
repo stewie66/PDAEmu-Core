@@ -15,7 +15,8 @@ typedef enum {
   PSION_SERIES_7,
   PSION_NETBOOK,
   PSION_SERIES_5MX,
-  PSION_SERIES_3MX
+  PSION_SERIES_3MX,
+  PSION_REVO
 } PsionMachineModel;
 
 typedef struct PsionMachineRef PsionMachineRef;
@@ -64,7 +65,7 @@ void psion_set_key(PsionMachineRef *_Nonnull machine, int32_t key, bool down);
 /// Coordinates are screen pixels. The icon strips are outside the screen. A Series 3mx has no pen.
 void psion_set_pen(PsionMachineRef *_Nonnull machine, int32_t x, int32_t y, bool down);
 
-/// Unplugs the serial cable or plugs it in. Only a Series 5mx notices.
+/// Unplugs the serial cable or plugs it in. Only a Series 5mx or Revo notices.
 void psion_plug_in_cable(PsionMachineRef *_Nonnull machine, bool isIn);
 
 /// Sends bytes to EPOC along the serial cable that its Remote Link uses. A Series 3mx's isn't

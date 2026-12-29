@@ -1,7 +1,7 @@
 # PDAEmu Core
 
 The source of the emulator inside [PDAEmu](https://apps.sdmail.net/PDAEmu-Features-Page), an app that runs
-the software of a Psion Series 7, netBook, Series 5mx or Series 3mx on a Mac, iPhone or iPad.
+the software of a Psion Series 7, netBook, Series 5mx, Revo or Series 3mx on a Mac, iPhone or iPad.
 
 It's a **modified version** of **Psion Web Emulator by Joe Haines — https://joehaines.com/psion**, copied from
 https://github.com/joehaines/psionEmulators at commit `774e230e8f9e9c4cf188b164910f6bb8d54609c6`.
@@ -13,7 +13,7 @@ the app isn't here.
 
 **No ROM is included**, and none can be supplied. Psion's ROMs are copyrighted.
 
-- `Sources/CPsion/core/`: Joe Haines's emulator core, only the files these four machines need.
+- `Sources/CPsion/core/`: Joe Haines's emulator core, only the files these five machines need.
 - `Sources/CPsion/psion_bridge.cpp`, `include/`: a small C interface for Swift, by Stewart Dunn.
 - `Sources/CPsion/rom_code.h`: finds parts of EPOC in a ROM, whichever version it is, by Stewart Dunn.
 
@@ -52,6 +52,7 @@ the app isn't here.
 | `windermere.cpp`, `windermere.h` | Key and pen clicks have their own switch |
 | `windermere.cpp`, `windermere.h` | The filler EPOC starts a sound with is silent. It played as a pop |
 | `windermere.cpp` | A card is found by 5mx v1.05(250) to (255) |
+| `windermere.cpp` | The Revo's pen lands where it touches. Taps were up to 21 pixels too far right, and 4 too high |
 | `windermere.h`, `etna.h` | RAM, and everything the machine is doing, can be saved as on the Series 7 |
 | `series3c.cpp` | The Series 3mx has no SIBO heartbeat. EPOC took it to mean "Replace backup battery" |
 | `series3c.h`, `series3c.cpp`, `sibo_audio.h`, `sibo_audio.cpp` | The buzzer plays what its pin does. Each pulse played as 31 ms at 3 kHz, and scanning the keyboard makes 32 a second, so it whined all the time |
@@ -71,13 +72,13 @@ affects how the machine runs has to be a field instead, or a reopened Psion won'
 
 Key presses reach EPOC through a routine the core calls inside the running kernel. Doing that while an
 EPOC program is running can replace one key event with its neighbour, so `psion_bridge.cpp` first waits
-until EPOC is idle. The Series 5mx scans its keyboard as a real one does, so there each event needs to
+until EPOC is idle. The Series 5mx and Revo scan their keyboards as real ones do, so there each event needs to
 last a few frames instead. So does the Series 3mx.
 
 A Series 3mx is EPOC16 on a V30, so it has no pen, and its link is an older one than
 the app speaks. Its serial port isn't connected to anything here.
 
-Known problem: once a Series 5mx has been off, EPOC's Remote Link doesn't answer until it's set again,
+Known problem: once a Series 5mx or Revo has been off, EPOC's Remote Link doesn't answer until it's set again,
 if it was connected before. The app does that.
 
 ## Licences

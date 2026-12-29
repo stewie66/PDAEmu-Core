@@ -52,9 +52,10 @@ constexpr Word kStrongArmClock[] = {
 };
 constexpr uint32_t kStrongArmClockReturn = 4 * sizeof(uint32_t);
 
-/// The same in a Series 5mx, with the end of the function before it.
+/// The same in a Series 5mx or Revo, with the end of the function before it. That has the address of a
+/// variable, which is 0x80 further on in a Revo.
 constexpr Word kWindermereClock[] = {
-    {0x80000c10}, {0xe28dd004},             {0xe8bd8010}, {0xe92d4010},
+    {0x80000c10, 0xffffff7f}, {0xe28dd004}, {0xe8bd8010}, {0xe92d4010},
     {0xe1a04000}, {0xeb000000, 0xff000000}, {0xe5840000}, {0xe8bd8010},
 };
 constexpr uint32_t kWindermereClockReturn = 6 * sizeof(uint32_t);

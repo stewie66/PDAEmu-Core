@@ -246,12 +246,18 @@ uint32_t Emulator::readReg32(uint32_t reg) {
 		constexpr double kAdcYSpan = 280.0 * 13.225;  // 3703   — 5mx Y span
 		const double xSlope = kAdcXSpan / getDigitiserWidth();
 		const double ySlope = kAdcYSpan / getDigitiserHeight();
+		// CHANGED by Stewart Dunn, 2026: a Revo uses the calibration in its own ROM
+		// (-8954 and -3655 per 65536, at 0x500824cc in v1.06(390)). With the scaled
+		// 5mx figures, taps landed 8 to 21 pixels too far right and 4 too high.
+		const bool isRevoPen = isRevo();
+		const double adcX = isRevoPen ? (touchX + 0.5) * 65536 / 8954 : 50 + (touchX * xSlope);
+		const double adcY = isRevoPen ? 3768.7 - (touchY + 0.5) * 65536 / 3655 : 3834 - (touchY * ySlope);
 		switch (lastSSIRequest) {
 		// While pen is lifted the touch digitiser reads open-circuit, not
 		// a valid coordinate. Return an out-of-band ADC value so the pen
 		// driver's debounce sees "pen gone" on release and registers a tap.
 		case 0xD0D3:
-			ssiValue = penDown ? (uint16_t)(50 + (touchX * xSlope)) : 0;
+			ssiValue = penDown ? (uint16_t)adcX : 0;
 			// Count completed X-channel conversions (one per 6-read
 			// group; the first data byte arrives at read 4) so the
 			// tap latch in updateTouchInput can tell a serviced tap
@@ -259,7 +265,7 @@ uint32_t Emulator::readReg32(uint32_t reg) {
 			if (penDown && ssiReadCounter == 4) penSamplesSinceDown++;
 			break;
 		case 0x9093:
-			ssiValue = penDown ? (uint16_t)(3834 - (touchY * ySlope)) : 4095;
+			ssiValue = penDown ? (uint16_t)adcY : 4095;
 			break;
 		// Battery ADC channels for the UCB-style touch/battery codec
 		// hanging off SSI. Both raw 12-bit samples are fed through the
