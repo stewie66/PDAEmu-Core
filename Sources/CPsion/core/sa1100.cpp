@@ -2784,7 +2784,7 @@ void Emulator::writeAsic(uint32_t offset, uint32_t value, ValueSize vs) {
             // the sign of the next one.  Decoding it as unsigned made silence full
             // scale, and only suited sounds recorded with the matching error below.
             const int16_t pcm = s7SspTxDecoder_.decode((uint16_t)(value >> 2));
-            audio_.pushSspDacSample(pcm, passedCycles);
+            audio_.pushWideDacSample(pcm, passedCycles);
             recomputeSspIrq();
             return;
         }

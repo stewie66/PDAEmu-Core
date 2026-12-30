@@ -91,6 +91,27 @@ struct SspSampleDecoder {
 	uint16_t last = 0;
 };
 
+// CHANGED by Stewart Dunn, 2026: the Windermere's codec works in A-law (G.711), not in
+// linear samples.  0x55 and 0xD5 are its two zeros, and EPOC fills silence with the first.
+struct ALaw {
+	static int16_t decode(uint8_t code) {
+		const int bits = code ^ 0x55;
+		if ((bits & 0x7F) == 0) return 0;
+		const int segment = bits >> 4 & 7;
+		int value = ((bits & 15) << 4) + (segment == 0 ? 8 : 0x108);
+		if (segment > 1) value <<= segment - 1;
+		return (int16_t)(bits & 0x80 ? value : -value);
+	}
+	static uint8_t encode(int16_t sample) {
+		int size = sample < 0 ? -(int)sample : sample;
+		if (size > 32767) size = 32767;
+		int segment = 0;
+		while (size >> (segment + 8) != 0) segment++;
+		const int step = size >> (segment == 0 ? 4 : segment + 3) & 15;
+		return (uint8_t)(((sample >= 0 ? 0x80 : 0) | segment << 4 | step) ^ 0x55);
+	}
+};
+
 class AudioCodecModel {
 public:
 	// CHANGED by Stewart Dunn, 2026: see machine_state.cpp.
@@ -216,7 +237,7 @@ public:
 	// The next mic sample at its full 16 bits: popAdcSample keeps only the top 8.
 	int16_t nextMicSample() const { return adcHead_ == adcTail_ ? (int16_t)0 : adcQueue_[adcHead_]; }
 	// pushDacSample for a 16-bit sample.
-	void pushSspDacSample(int16_t sample, int64_t currentCycle) {
+	void pushWideDacSample(int16_t sample, int64_t currentCycle) {
 		const size_t slot = dacTail_;
 		pushDacSample((int8_t)(sample >> 8), currentCycle);
 		dacQueue_[slot] = sample;

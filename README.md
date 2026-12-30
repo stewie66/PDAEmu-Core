@@ -50,7 +50,7 @@ the app isn't here.
 | `hardware.h` | The Series 5mx's serial port doesn't say that the carrier is lost. EPOC hung up as soon as a modem answered |
 | `windermere.cpp`, `windermere.h` | The clock keeps the machine's own time, was the host's, and the host can move it on as on the Series 7 |
 | `windermere.cpp`, `windermere.h` | Key and pen clicks have their own switch |
-| `windermere.cpp`, `windermere.h` | The filler EPOC starts a sound with is silent. It played as a pop |
+| `audio_codec.h`, `windermere.cpp`, `windermere.h` | The Series 5mx's sound chip works in A-law. Its bytes were taken as plain samples, so sounds from elsewhere were distorted, and so were its own recordings anywhere else |
 | `windermere.cpp` | A card is found by 5mx v1.05(250) to (255) |
 | `windermere.cpp` | The Revo's pen lands where it touches. Taps were up to 21 pixels too far right, and 4 too high |
 | `windermere.h`, `etna.h` | RAM, and everything the machine is doing, can be saved as on the Series 7 |
@@ -76,7 +76,7 @@ until EPOC is idle. The Series 5mx and Revo scan their keyboards as real ones do
 last a few frames instead. So does the Series 3mx.
 
 A Series 3mx is EPOC16 on a V30, so it has no pen, and its link is an older one than
-the app speaks. Its serial port isn't connected to anything here.
+the other machines'. The app speaks both.
 
 Known problem: once a Series 5mx or Revo has been off, EPOC's Remote Link doesn't answer until it's set again,
 if it was connected before. The app does that.

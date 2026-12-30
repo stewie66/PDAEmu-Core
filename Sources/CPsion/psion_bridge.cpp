@@ -322,6 +322,15 @@ void psion_set_pen(PsionMachineRef *machine, int32_t x, int32_t y, bool down) {
 }
 
 void psion_plug_in_cable(PsionMachineRef *machine, bool isIn) {
+  if (machine->series3) {
+    // The 3mx's only port. The core ignores which one it's given.
+    if (isIn) {
+      machine->series3->serialAttachHost(0);
+    } else {
+      machine->series3->serialDetachHost(0);
+    }
+    return;
+  }
   if (!machine->windermere) return;
   if (isIn) {
     machine->windermere->serialAttachHost(linkPort(machine));
@@ -331,14 +340,12 @@ void psion_plug_in_cable(PsionMachineRef *machine, bool isIn) {
 }
 
 void psion_write_serial(PsionMachineRef *machine, const uint8_t *bytes, size_t count) {
-  if (machine->series3) return;
   machine->with([&](auto &emulator) {
     emulator.serialWriteFromHost(linkPort(machine), bytes, count);
   });
 }
 
 size_t psion_read_serial(PsionMachineRef *machine, uint8_t *bytes, size_t capacity) {
-  if (machine->series3) return 0;
   return machine->with([&](auto &emulator) {
     return emulator.serialReadToHost(linkPort(machine), bytes, capacity);
   });

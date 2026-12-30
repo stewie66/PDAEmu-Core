@@ -107,13 +107,6 @@ public:
     bool isPlayingSound() { return codecConfig != 0 && debugChannelState() != 1; }
 	// CHANGED by Stewart Dunn, 2026: whether the host plays key and pen clicks.
 	bool hostClicks = false;
-	// CHANGED by Stewart Dunn, 2026: EPOC starts a sound with 90 ms of 0x55, its
-	// filler, which played as a pop.
-	bool hasSound = false;
-	int8_t withoutFiller(int8_t sample) {
-		if (sample != 0x55) hasSound = true;
-		return hasSound ? sample : 0;
-	}
     void addRtcSecondsToSleep(uint32_t seconds) { rtcSecondsToSleep_ += seconds; }
     // Where EPOC reads the clock from, which depends on the ROM.
     void setClockCode(uint32_t readReturn, uint32_t missedAlarmsReturn) {

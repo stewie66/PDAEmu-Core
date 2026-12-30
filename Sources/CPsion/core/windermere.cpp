@@ -117,9 +117,11 @@ uint32_t Emulator::readReg8(uint32_t reg) {
 		// 16-sample FIFO cap (so Voice Notes' DFC drain loop stops
 		// where real hardware does), the int8 narrowing, and the
 		// deferred-CSINT re-fire scheduling.
+		// CHANGED by Stewart Dunn, 2026: in A-law, as above.
+		const uint8_t sample = ALaw::encode(audio.nextMicSample());
 		auto r = audio.popAdcSample(passedCycles);
 		if (r.ringEmpty) pendingInterrupts &= ~(1u << CSINT);
-		return r.sample;
+		return r.valid ? sample : ALaw::encode(0);
 	} else if (reg == COLFG) {
 		// FIFO status. Bit 0 = RX empty, bit 1 = TX full.
 		//   RX_EMPTY is asserted when the ADC ring is empty OR when
@@ -320,9 +322,11 @@ uint32_t Emulator::readReg32(uint32_t reg) {
         return kScan;
 	} else if (reg == CODR) {
 		// 32-bit CODR read — same FIFO behaviour as the 8-bit path.
+		// CHANGED by Stewart Dunn, 2026: in A-law, as above.
+		const uint8_t sample = ALaw::encode(audio.nextMicSample());
 		auto r = audio.popAdcSample(passedCycles);
 		if (r.ringEmpty) pendingInterrupts &= ~(1u << CSINT);
-		return (uint32_t)r.sample;
+		return r.valid ? sample : ALaw::encode(0);
 	} else if (reg == COLFG) {
 		uint32_t val = codecLeftGain & ~0x03u;
 		if (audio.isRxFifoEmpty()) val |= 0x01;
@@ -370,7 +374,8 @@ void Emulator::writeReg8(uint32_t reg, uint8_t value) {
 		// drain scheduling; the dacHistory ring below is a Windermere-
 		// only diagnostic mirror the browser audio test scrapes.
 		int8_t raw = (int8_t)value;
-		audio.pushDacSample(withoutFiller(raw), passedCycles);
+		// CHANGED by Stewart Dunn, 2026: it's A-law. See ALaw.
+		audio.pushWideDacSample(ALaw::decode((uint8_t)raw), passedCycles);
 		dacHistory[dacHistoryHead] = raw;
 		dacHistoryHead = (dacHistoryHead + 1) % kDacHistorySize;
 		if (dacHistoryCount < kDacHistorySize) dacHistoryCount++;
@@ -479,7 +484,6 @@ void Emulator::writeReg8(uint32_t reg, uint8_t value) {
 		if (value == 0) {
 			pendingInterrupts &= ~(1u << CSINT);
 			audio.resetAll();
-			hasSound = false;
 			recordChannelPtr = 0;
 			bootloaderPseudoDfc = false;
 		}
@@ -747,7 +751,8 @@ void Emulator::writeReg32(uint32_t reg, uint32_t value) {
 		// Codec data write: 8-bit signed PCM sample. AudioCodecModel
 		// handles the int16 widen, virtual TX FIFO and drain schedule.
 		int8_t raw = (int8_t)(value & 0xFF);
-		audio.pushDacSample(withoutFiller(raw), passedCycles);
+		// CHANGED by Stewart Dunn, 2026: it's A-law. See ALaw.
+		audio.pushWideDacSample(ALaw::decode((uint8_t)raw), passedCycles);
 		dacHistory[dacHistoryHead] = raw;
 		dacHistoryHead = (dacHistoryHead + 1) % kDacHistorySize;
 		if (dacHistoryCount < kDacHistorySize) dacHistoryCount++;
@@ -764,7 +769,6 @@ void Emulator::writeReg32(uint32_t reg, uint32_t value) {
 		if (value == 0) {
 			pendingInterrupts &= ~(1u << CSINT);
 			audio.resetAll();
-			hasSound = false;
 			recordChannelPtr = 0;
 			bootloaderPseudoDfc = false;
 			codecOnAtCycles = -1;
@@ -3813,7 +3817,7 @@ void Emulator::debugInjectTestTone() {
 	int phase = 0;
 	for (int i = 0; i < kTotalSamples; i++) {
 		int8_t raw = ((phase / kHalfPeriod) & 1) ? kAmplitude : -kAmplitude;
-		audio.pushDacSample(withoutFiller(raw), passedCycles);
+		audio.pushDacSample(raw, passedCycles);
 		phase++;
 		if (phase >= kHalfPeriod * 2) phase = 0;
 	}
