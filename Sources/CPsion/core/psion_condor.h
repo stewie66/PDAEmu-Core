@@ -99,6 +99,10 @@ public:
     // True while received bytes are waiting — the MX-UART host wiring
     // re-asserts the shared interrupt latch on this (see series3c.cpp).
     bool rxPending() const { return m_rxCount > 0; }
+    // CHANGED for the iOS app: what EPOC does with DTR and RTS, for the host serial bridge. DTR is on
+    // while a program has the port open, and RTS goes off while its buffer is full.
+    bool isPortOpen() const { return (m_mcr & 0x01) != 0; }
+    bool isReadyToReceive() const { return (m_mcr & 0x02) != 0; }
 
     // Drive modem-status inputs. The line is active-low on the wire,
     // but Condor inverts internally so `true` here = "asserted at the

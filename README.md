@@ -53,6 +53,7 @@ the app isn't here.
 | `audio_codec.h`, `windermere.cpp`, `windermere.h` | The Series 5mx's sound chip works in A-law. Its bytes were taken as plain samples, so sounds from elsewhere were distorted, and so were its own recordings anywhere else |
 | `windermere.cpp` | A card is found by 5mx v1.05(250) to (255) |
 | `windermere.cpp` | The Revo's pen lands where it touches. Taps were up to 21 pixels too far right, and 4 too high |
+| `windermere.cpp` | Files on a card can be read on a Series 5mx without it freezing now and then. The driver is only called directly while the CPU is halted or in user mode |
 | `windermere.h`, `etna.h` | RAM, and everything the machine is doing, can be saved as on the Series 7 |
 | `series3c.cpp` | The Series 3mx has no SIBO heartbeat. EPOC took it to mean "Replace backup battery" |
 | `series3c.h`, `series3c.cpp`, `sibo_audio.h`, `sibo_audio.cpp` | The buzzer plays what its pin does. Each pulse played as 31 ms at 3 kHz, and scanning the keyboard makes 32 a second, so it whined all the time |
@@ -60,6 +61,7 @@ the app isn't here.
 | `psion_asic9.cpp`, `psion_asic9.h` | The clock is right once EPOC has started. EPOC set it to 1 January 1996, or on a restart to when RAM was saved |
 | `psion_asic9.h`, `psion_ssd.h`, `psion_ssd.cpp`, `series3c.h`, `series3c.cpp` | The host can tell when EPOC is recording, playing or idle, and when it writes to a memory pack |
 | `series3c.h`, `series3c.cpp` | EPOC wakes at once when it switches off, and the host can move the clock on then, as on the Series 7 |
+| `psion_condor.h`, `series3c.h`, `series3c_serial_bridge.cpp` | The serial cable waits while EPOC says that its buffer is full, and the host can tell. Long pieces lost their ends. What comes while no program has the port open is lost, not kept for the next one |
 | `series3c.h`, `series3c.cpp` | A new machine can start from another's RAM, or from everything it was doing |
 | `network_card.h`, `sa1100.h`, `sa1100.cpp`, `machine_state.cpp` | A netBook can have a network card, and then its memory card is in the other slot. `network_card.h` is new, by Stewart Dunn |
 

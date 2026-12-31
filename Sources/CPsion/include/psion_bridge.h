@@ -65,15 +65,18 @@ void psion_set_key(PsionMachineRef *_Nonnull machine, int32_t key, bool down);
 /// Coordinates are screen pixels. The icon strips are outside the screen. A Series 3mx has no pen.
 void psion_set_pen(PsionMachineRef *_Nonnull machine, int32_t x, int32_t y, bool down);
 
-/// Unplugs the serial cable or plugs it in. Only a Series 5mx or Revo notices.
+/// Unplugs the serial cable or plugs it in. A Series 7 or netBook doesn't notice.
 void psion_plug_in_cable(PsionMachineRef *_Nonnull machine, bool isIn);
 
-/// Sends bytes to EPOC along the serial cable that its Remote Link uses. A Series 3mx's isn't
-/// connected to anything.
+/// Sends bytes to EPOC along the serial cable that its Remote Link uses.
 void psion_write_serial(PsionMachineRef *_Nonnull machine, const uint8_t *_Nonnull bytes, size_t count);
 
 /// Takes up to `capacity` bytes that EPOC has sent along the cable, and returns how many.
 size_t psion_read_serial(PsionMachineRef *_Nonnull machine, uint8_t *_Nonnull bytes, size_t capacity);
+
+/// Whether bytes sent along the cable are waiting because EPOC isn't ready for them. Only a Series 3mx
+/// says so. The others lose what they can't take.
+bool psion_serial_is_waiting(const PsionMachineRef *_Nonnull machine);
 
 /// Whether EPOC is recording, and so needs samples.
 bool psion_is_recording(const PsionMachineRef *_Nonnull machine);

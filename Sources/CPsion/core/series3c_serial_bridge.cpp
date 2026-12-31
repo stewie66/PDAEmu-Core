@@ -92,7 +92,13 @@ size_t Emulator::serialWriteFromHost(int /*uartIndex*/, const uint8_t *data, siz
 
 void Emulator::pumpHostRxStage() {
     PsionCondor &u = hostUart(m_hostUartIndex);
-    while (!m_hostRxStage.empty() && u.rxHasRoom()) {
+    // CHANGED for the iOS app: waits while EPOC says that its buffer is full, as a real cable does.
+    // What came while no program had the port open is lost, not kept for the next one.
+    if (!u.isPortOpen()) {
+        m_hostRxStage.clear();
+        return;
+    }
+    while (!m_hostRxStage.empty() && u.isReadyToReceive() && u.rxHasRoom()) {
         u.pushRx(m_hostRxStage.front());
         m_hostRxStage.pop_front();
     }

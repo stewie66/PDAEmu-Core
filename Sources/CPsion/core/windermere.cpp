@@ -2378,11 +2378,16 @@ void Emulator::executeUntil(int64_t cycles) {
 		// its iNext set, so it is never queued again: the media read never
 		// completes and the file server waits for ever. It hit about one
 		// boot in two of Doom's WAD loads, depending on the RTC seed.
+		// CHANGED by Stewart Dunn, 2026: in UND32 only while halted, was at any time with
+		// IRQs enabled. The kernel runs each DFC in UND32 with IRQs enabled too, so a call
+		// could still land in the middle of one that changes the timer queue, or the
+		// driver's own. The queue then went round in a circle, and the Psion froze on
+		// about one run in eight of a test that lists a folder on the card and opens files.
 		uint32_t cpuMode = getCPSR() & 0x1F;
 		if (cfDirectInvoke && cfDirectInvokeThis && cfCard.inserted() &&
 		    cfCard.irqAsserted() &&
 		    (interruptMask & (1u << EINT3)) == 0 &&
-		    (cpuMode == 0x1B || cpuMode == 0x10) &&
+		    ((cpuMode == 0x1B && halted) || cpuMode == 0x10) &&
 		    (getCPSR() & 0x80) == 0 &&
 		    passedCycles >= cfDirectInvokeLastCyc + kCfDirectInvokeInterval) {
 			uint32_t drainsBefore = cfCard.sectorBoundaryCount;

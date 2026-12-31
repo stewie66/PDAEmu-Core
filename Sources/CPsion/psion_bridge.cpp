@@ -351,6 +351,10 @@ size_t psion_read_serial(PsionMachineRef *machine, uint8_t *bytes, size_t capaci
   });
 }
 
+bool psion_serial_is_waiting(const PsionMachineRef *machine) {
+  return machine->series3 && machine->series3->serialIsWaiting();
+}
+
 bool psion_is_recording(const PsionMachineRef *machine) {
   return machine->with([](auto &emulator) { return emulator.isRecordingSound(); });
 }

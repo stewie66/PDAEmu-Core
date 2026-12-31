@@ -301,6 +301,8 @@ public:
     size_t serialWriteFromHost(int uartIndex, const uint8_t *data, size_t len);
     size_t serialReadToHost(int uartIndex, uint8_t *dst, size_t cap);
     size_t serialHostTxAvailable(int uartIndex) const;
+    // CHANGED for the iOS app: whether bytes from the host are waiting for EPOC to take them.
+    bool serialIsWaiting() const { return !m_hostRxStage.empty(); }
     // Trickle staged host RX bytes into the Condor's 8-deep FIFO as the
     // kernel drains it. Called from executeUntil and serialWriteFromHost.
     void   pumpHostRxStage();
