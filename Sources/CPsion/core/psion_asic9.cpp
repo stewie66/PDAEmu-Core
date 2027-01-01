@@ -200,8 +200,9 @@ void PsionAsic9::reset() {
     {
         // CHANGED by Stewart Dunn, 2026: the seed counts from 1970 and is local time. The
         // kernel sets the clock as it starts, to 9:00 on 1/1/1996 or to the time in RAM left
-        // by an earlier machine, so the right time replaces that at the next tick. Any sooner
-        // and the kernel sets it again; any later and programs carry on with the wrong date.
+        // by an earlier machine, then reads it back and adds on however far it moves from there.
+        // So the right time replaces it just after that. Any sooner and the kernel doesn't see it
+        // move; any later and a Siena's status window shows the wrong time until the next minute.
         m_rtc = psionInitialRtcSeconds() + 946684800u;
         m_host_rtc = m_rtc;
         m_rtc_setting = RtcSetting::awaitingKernel;
@@ -478,11 +479,13 @@ void PsionAsic9::fireWatchdog() {
 void PsionAsic9::fireRtc() {
     ++m_rtc;
     ++m_host_rtc;
-    // CHANGED by Stewart Dunn, 2026: see reset().
-    if (m_rtc_setting == RtcSetting::atNextTick) {
-        m_rtc = m_host_rtc;
-        m_rtc_setting = RtcSetting::done;
-    }
+    // CHANGED by Stewart Dunn, 2026: in case the kernel didn't read it back. See reset().
+    if (m_rtc_setting == RtcSetting::afterReading) setRtcFromHost();
+}
+
+void PsionAsic9::setRtcFromHost() {
+    m_rtc = m_host_rtc;
+    m_rtc_setting = RtcSetting::done;
 }
 
 void PsionAsic9::fireSnd() {
@@ -736,7 +739,12 @@ uint16_t PsionAsic9::ioRead(uint32_t offset, uint16_t mask) {
     case 0x80: // A9WRtcLSW
         return uint16_t(m_rtc & 0xFFFF);
     case 0x82: // A9WRtcMSW
-        return uint16_t((m_rtc >> 16) & 0xFFFF);
+    {
+        const uint16_t msw = uint16_t((m_rtc >> 16) & 0xFFFF);
+        // CHANGED by Stewart Dunn, 2026: the kernel reads this half last. See reset().
+        if (m_rtc_setting == RtcSetting::afterReading) setRtcFromHost();
+        return msw;
+    }
     case 0x8a: { // A9BSerialData
         uint8_t v = m_a9_serial_data;
         if ((m_a9_serial_control & 0x10) == 0x10)
@@ -976,7 +984,7 @@ void PsionAsic9::writeRegister(uint32_t offset, uint16_t data, uint16_t mask) {
         m_rtc = (m_rtc & 0x0000FFFFu) | (uint32_t(msw) << 16);
         // CHANGED by Stewart Dunn, 2026: not when it's only clearing it. See reset().
         if (m_rtc_setting == RtcSetting::awaitingKernel && msw != 0)
-            m_rtc_setting = RtcSetting::atNextTick;
+            m_rtc_setting = RtcSetting::afterReading;
         break;
     }
     case 0x84: // A9WNullFrame

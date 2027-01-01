@@ -84,9 +84,6 @@ the other machines'. The app speaks both.
 Known problem: once a Series 5mx or Revo has been off, EPOC's Remote Link doesn't answer until it's set again,
 if it was connected before. The app does that.
 
-Known problem: a new Siena shows 9:00 on 1 January 1996 until its first minute is over. Its kernel only
-looks at the clock again then. A restarted one is right from the start.
-
 ## Licences
 
 There isn't one licence for everything here. Each file says which it's under.

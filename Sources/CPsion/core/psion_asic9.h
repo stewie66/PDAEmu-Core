@@ -294,6 +294,7 @@ private:
     void fireFrc2();
     void fireWatchdog();
     void fireRtc();
+    void setRtcFromHost();
     void fireSnd();
 
     void updateInterrupts();
@@ -387,7 +388,7 @@ private:
     uint32_t m_rtc                   = 0;
     // CHANGED by Stewart Dunn, 2026: the right time, which replaces the time EPOC sets as it starts.
     uint32_t m_host_rtc              = 0;
-    enum class RtcSetting : uint8_t { awaitingKernel, atNextTick, done };
+    enum class RtcSetting : uint8_t { awaitingKernel, afterReading, done };
     RtcSetting m_rtc_setting         = RtcSetting::awaitingKernel;
 
     // Sound FIFO. MAME uses util::fifo<uint8_t,16>; we mirror with a
