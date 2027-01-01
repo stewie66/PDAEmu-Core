@@ -14,6 +14,7 @@
 #include "series3c_mdrive_blob.h"
 
 #include <algorithm>
+#include <numeric>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -522,10 +523,11 @@ void Emulator::renderBuzzer() {
 
 void Emulator::emitBuzzer() {
     constexpr float kAmplitude = 0x4000;
-    constexpr float kAudible = 0.25f;
+    // In samples. A Siena clicks with a pulse of 0.4 for each key, but the host makes those.
+    constexpr float kAudible = 0.5f;
     renderBuzzer();
     const bool isAudible =
-        *std::max_element(m_buzzerWave.begin(), m_buzzerWave.end()) > kAudible;
+        std::accumulate(m_buzzerWave.begin(), m_buzzerWave.end(), 0.0f) > kAudible;
     if (audio.buzzerHolding()) {
         audio.emitBuzzerSamples(false, audio.buzzerClickHz);  // The host's own key click.
     } else if (isAudible && !(asic9.control() & 0x0800)) {
@@ -1665,8 +1667,14 @@ void Emulator::setKeyboardKey(EpocKey key, bool value) {
         case EStdKeySpace:      s = { 1, 0x008 }; break;
         case ';':
         case ':':               s = { 1, 0x010 }; break; // KEYCODE_COLON PORT_CHAR(';'/':')
-        case '/':
-        case '?':               s = { 5, 0x010 }; break;
+        // CHANGED by Stewart Dunn, 2026: '/' had the apostrophe's place, and the rest of these were
+        // missing. Found by pressing every place in the matrix in Word, on ROM 4.20f.
+        case EStdKeySingleQuote: s = { 5, 0x010 }; break; // ? with Shift
+        case '/':               s = { 6, 0x040 }; break; // The calculator's divide
+        case EStdKeyNkpMinus:   s = { 6, 0x080 }; break;
+        case EStdKeyNkpFullStop: s = { 7, 0x040 }; break;
+        case EStdKeyLeftFunc:   s = { 1, 0x080 }; break; // Fn
+        case EStdKeyOff:        s = { 5, 0x080 }; break;
         case '-':
         case '_':               s = { 3, 0x020 }; break;
         case '=':               s = { 3, 0x040 }; break;

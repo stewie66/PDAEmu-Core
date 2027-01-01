@@ -1,7 +1,7 @@
 # PDAEmu Core
 
 The source of the emulator inside [PDAEmu](https://apps.sdmail.net/PDAEmu-Features-Page), an app that runs
-the software of a Psion Series 7, netBook, Series 5mx, Revo or Series 3mx on a Mac, iPhone or iPad.
+the software of a Psion Series 7, netBook, Series 5mx, Revo, Series 3mx or Siena on a Mac, iPhone or iPad.
 
 It's a **modified version** of **Psion Web Emulator by Joe Haines — https://joehaines.com/psion**, copied from
 https://github.com/joehaines/psionEmulators at commit `774e230e8f9e9c4cf188b164910f6bb8d54609c6`.
@@ -13,7 +13,7 @@ the app isn't here.
 
 **No ROM is included**, and none can be supplied. Psion's ROMs are copyrighted.
 
-- `Sources/CPsion/core/`: Joe Haines's emulator core, only the files these five machines need.
+- `Sources/CPsion/core/`: Joe Haines's emulator core, only the files these six machines need.
 - `Sources/CPsion/psion_bridge.cpp`, `include/`: a small C interface for Swift, by Stewart Dunn.
 - `Sources/CPsion/rom_code.h`: finds parts of EPOC in a ROM, whichever version it is, by Stewart Dunn.
 
@@ -56,12 +56,13 @@ the app isn't here.
 | `windermere.cpp` | Files on a card can be read on a Series 5mx without it freezing now and then. The driver is only called directly while the CPU is halted or in user mode |
 | `windermere.h`, `etna.h` | RAM, and everything the machine is doing, can be saved as on the Series 7 |
 | `series3c.cpp` | The Series 3mx has no SIBO heartbeat. EPOC took it to mean "Replace backup battery" |
-| `series3c.h`, `series3c.cpp`, `sibo_audio.h`, `sibo_audio.cpp` | The buzzer plays what its pin does. Each pulse played as 31 ms at 3 kHz, and scanning the keyboard makes 32 a second, so it whined all the time |
+| `series3c.h`, `series3c.cpp`, `sibo_audio.h`, `sibo_audio.cpp` | The buzzer plays what its pin does. Each pulse played as 31 ms at 3 kHz, and scanning the keyboard makes 32 a second, so it whined all the time. The Siena's own key clicks, of 50 µs, are left out, as the app has a setting for clicks |
 | `psion_asic9.cpp`, `psion_asic9.h` | The sound chip keeps asking for samples once it has run out. Alarms were silent after the first 256 |
 | `psion_asic9.cpp`, `psion_asic9.h` | The clock is right once EPOC has started. EPOC set it to 1 January 1996, or on a restart to when RAM was saved |
 | `psion_asic9.h`, `psion_ssd.h`, `psion_ssd.cpp`, `series3c.h`, `series3c.cpp` | The host can tell when EPOC is recording, playing or idle, and when it writes to a memory pack |
 | `series3c.h`, `series3c.cpp` | EPOC wakes at once when it switches off, and the host can move the clock on then, as on the Series 7 |
 | `psion_condor.h`, `series3c.h`, `series3c_serial_bridge.cpp` | The serial cable waits while EPOC says that its buffer is full, and the host can tell. Long pieces lost their ends. What comes while no program has the port open is lost, not kept for the next one |
+| `series3c.cpp` | The Siena's `/` key types `/`, was an apostrophe, and its Fn, Off, apostrophe and calculator keys work |
 | `series3c.h`, `series3c.cpp` | A new machine can start from another's RAM, or from everything it was doing |
 | `network_card.h`, `sa1100.h`, `sa1100.cpp`, `machine_state.cpp` | A netBook can have a network card, and then its memory card is in the other slot. `network_card.h` is new, by Stewart Dunn |
 
@@ -69,19 +70,22 @@ Each change is marked `CHANGED` in the source. The MPL-2.0 files with changes ar
 `arm710.h`, `arm710.cpp`, `etna.h`, `hardware.h`, `windermere.h` and `windermere.cpp`.
 
 A new field in one of the core's classes has to be added to `machine_state.cpp`, or to
-`serializeState()` for the Series 3mx, whose `kStateVersion` then has to go up. A new `static` that
+`serializeState()` for the Series 3mx and Siena, whose `kStateVersion` then has to go up. A new `static` that
 affects how the machine runs has to be a field instead, or a reopened Psion won't run the same.
 
 Key presses reach EPOC through a routine the core calls inside the running kernel. Doing that while an
 EPOC program is running can replace one key event with its neighbour, so `psion_bridge.cpp` first waits
 until EPOC is idle. The Series 5mx and Revo scan their keyboards as real ones do, so there each event needs to
-last a few frames instead. So does the Series 3mx.
+last a few frames instead. So do the Series 3mx and Siena.
 
-A Series 3mx is EPOC16 on a V30, so it has no pen, and its link is an older one than
+A Series 3mx or Siena is EPOC16 on a V30, so it has no pen, and its link is an older one than
 the other machines'. The app speaks both.
 
 Known problem: once a Series 5mx or Revo has been off, EPOC's Remote Link doesn't answer until it's set again,
 if it was connected before. The app does that.
+
+Known problem: a new Siena shows 9:00 on 1 January 1996 until its first minute is over. Its kernel only
+looks at the clock again then. A restarted one is right from the start.
 
 ## Licences
 

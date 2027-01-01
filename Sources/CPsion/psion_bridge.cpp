@@ -60,9 +60,13 @@ constexpr size_t kNetBookHeaderSize = 256;
 /// its operating system is at the end: 6.16f is 0x616F. Other machines' versions start with another
 /// digit.
 constexpr size_t kSeries3mxRomSize = 2 * 1024 * 1024;
-constexpr uint8_t kSeries3mxStart[] = {0xEA, 0x00, 0x00, 0x00, 0xA0};
+constexpr uint8_t kSeries3Start[] = {0xEA, 0x00, 0x00, 0x00, 0xA0};
 constexpr int kSeries3mxMajorVersion = 6;
 constexpr int32_t kSeries3mxClockSpeed = 27'648'000;
+/// A Siena's ROM is the same at its end, with version 4.20f for one.
+constexpr size_t kSienaRomSize = 1024 * 1024;
+constexpr int kSienaMajorVersion = 4;
+constexpr size_t kSienaRamSize = 512 * 1024;
 /// The slot for the memory pack that's disk A.
 constexpr int kPackSlot = 0;
 constexpr int kRamPack = static_cast<int>(PsionSSD::Type::Ram);
@@ -126,7 +130,7 @@ bool start(PsionMachineRef *machine) {
 }
 
 void findCode(PsionMachineRef *machine) {
-  if (machine->series3) return;  // The core needs none of it for a Series 3mx.
+  if (machine->series3) return;  // The core needs none of it for a Series 3mx or Siena.
   const uint8_t *rom = visibleRom(machine);
   const size_t size = visibleRomSize(machine);
   const uint32_t missedAlarms = RomCode::find(rom, size, RomCode::kMissedAlarms);
@@ -151,6 +155,11 @@ void findCode(PsionMachineRef *machine) {
   } else {
     machine->windermere->setClockCode(clock, afterClock);
   }
+}
+
+bool isSeries3(const uint8_t *rom, size_t size, int majorVersion) {
+  return std::memcmp(rom + size - 16, kSeries3Start, sizeof(kSeries3Start)) == 0 &&
+         rom[size - 3] >> 4 == majorVersion;
 }
 
 bool isRevo(const uint8_t *rom, size_t size) {
@@ -182,9 +191,12 @@ bool psion_identify_rom(const uint8_t *rom, size_t size, PsionMachineModel *mode
     return true;
   }
   if (size == kSeries3mxRomSize &&
-      std::memcmp(rom + size - 16, kSeries3mxStart, sizeof(kSeries3mxStart)) == 0 &&
-      rom[size - 3] >> 4 == kSeries3mxMajorVersion) {
+      isSeries3(rom, size, kSeries3mxMajorVersion)) {
     *model = PSION_SERIES_3MX;
+    return true;
+  }
+  if (size == kSienaRomSize && isSeries3(rom, size, kSienaMajorVersion)) {
+    *model = PSION_SIENA;
     return true;
   }
   if (isRevo(rom, size)) {
@@ -212,6 +224,17 @@ PsionMachineRef *psion_create(PsionMachineModel model, const uint8_t *rom, size_
       config.model = Series3c::Model::Series3mx;
       config.displayName = "Psion Series 3mx";
       config.busClockHz = kSeries3mxClockSpeed;
+      machine->series3 = std::make_unique<Series3c::Emulator>(config);
+      break;
+    }
+    case PSION_SIENA: {
+      Series3c::Config config;
+      config.model = Series3c::Model::Siena;
+      config.displayName = "Psion Siena";
+      config.lcdWidth = 240;
+      config.ramSize = kSienaRamSize;
+      config.romSize = kSienaRomSize;
+      config.useStrictRamMirror = false;  // Its ROM doesn't start otherwise.
       machine->series3 = std::make_unique<Series3c::Emulator>(config);
       break;
     }
@@ -245,6 +268,7 @@ size_t psion_ram_size(PsionMachineModel model) {
     case PSION_SERIES_5MX:
     case PSION_REVO: return Windermere::Emulator::kPsionRamSize;
     case PSION_SERIES_3MX: return Series3c::Emulator::kPsionRamSize;
+    case PSION_SIENA: return kSienaRamSize;
     case PSION_SERIES_7:
     case PSION_NETBOOK: break;
   }
@@ -283,7 +307,7 @@ bool psion_run_until_idle(PsionMachineRef *machine) {
 }
 
 uint32_t psion_fault_count(const PsionMachineRef *machine) {
-  // A Series 3mx's processor has no memory protection, so nothing faults.
+  // These machines' processor has no memory protection, so nothing faults.
   return machine->series3 ? 0 : machine->base().getArmCpu()->faultCount;
 }
 
@@ -309,7 +333,8 @@ void psion_set_key(PsionMachineRef *machine, int32_t key, bool down) {
   if (machine->series3) {
     if (down && machine->hasClicks) machine->series3->addClick();
     // Its Psion key is where the others have Fn, but the core has a code of its own for it.
-    if (key == EStdKeyLeftFunc) key = EStdKeyLeftAlt;
+    // A Siena has both.
+    if (key == EStdKeyLeftFunc && machine->model == PSION_SERIES_3MX) key = EStdKeyLeftAlt;
   }
   machine->base().setKeyboardKey(static_cast<EpocKey>(key), down);
 }
@@ -323,7 +348,7 @@ void psion_set_pen(PsionMachineRef *machine, int32_t x, int32_t y, bool down) {
 
 void psion_plug_in_cable(PsionMachineRef *machine, bool isIn) {
   if (machine->series3) {
-    // The 3mx's only port. The core ignores which one it's given.
+    // The only port. The core ignores which one it's given.
     if (isIn) {
       machine->series3->serialAttachHost(0);
     } else {

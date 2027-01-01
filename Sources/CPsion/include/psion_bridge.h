@@ -16,7 +16,8 @@ typedef enum {
   PSION_NETBOOK,
   PSION_SERIES_5MX,
   PSION_SERIES_3MX,
-  PSION_REVO
+  PSION_REVO,
+  PSION_SIENA
 } PsionMachineModel;
 
 typedef struct PsionMachineRef PsionMachineRef;
@@ -59,10 +60,12 @@ int32_t psion_screen_height(const PsionMachineRef *_Nonnull machine);
 /// Returns false, leaving `pixels` alone, when nothing changed since the last copy.
 bool psion_copy_screen(PsionMachineRef *_Nonnull machine, uint8_t *_Nonnull pixels);
 
-/// `key` is an EPOC scan code. A Series 3mx's Psion key has the code for Fn.
+/// `key` is an EPOC scan code. A Series 3mx's Psion key has the code for Fn. A
+/// Siena has both keys, and its Psion key has the code for the left Alt key.
 void psion_set_key(PsionMachineRef *_Nonnull machine, int32_t key, bool down);
 
-/// Coordinates are screen pixels. The icon strips are outside the screen. A Series 3mx has no pen.
+/// Coordinates are screen pixels. The icon strips are outside the screen. A Series 3mx or
+/// Siena has no pen.
 void psion_set_pen(PsionMachineRef *_Nonnull machine, int32_t x, int32_t y, bool down);
 
 /// Unplugs the serial cable or plugs it in. A Series 7 or netBook doesn't notice.
@@ -74,7 +77,7 @@ void psion_write_serial(PsionMachineRef *_Nonnull machine, const uint8_t *_Nonnu
 /// Takes up to `capacity` bytes that EPOC has sent along the cable, and returns how many.
 size_t psion_read_serial(PsionMachineRef *_Nonnull machine, uint8_t *_Nonnull bytes, size_t capacity);
 
-/// Whether bytes sent along the cable are waiting because EPOC isn't ready for them. Only a Series 3mx
+/// Whether bytes sent along the cable are waiting because EPOC isn't ready for them. Only a Series 3mx or Siena
 /// says so. The others lose what they can't take.
 bool psion_serial_is_waiting(const PsionMachineRef *_Nonnull machine);
 
@@ -117,13 +120,13 @@ PsionMachineRef *_Nullable psion_create_from_state(PsionMachineModel model,
 void psion_copy_ram(const PsionMachineRef *_Nonnull machine, uint8_t *_Nonnull ram);
 
 /// Puts in a CompactFlash card, copying its image, or changes the image of the one already in. For a
-/// Series 3mx it's a RAM pack, in the slot for disk A.
+/// Series 3mx or Siena it's a RAM pack, in the slot for disk A.
 bool psion_set_card(PsionMachineRef *_Nonnull machine, const uint8_t *_Nonnull image, size_t size);
 
 /// The card's current image, or NULL without a card. Valid until the machine next runs or changes.
 const uint8_t *_Nullable psion_card(const PsionMachineRef *_Nonnull machine, size_t *_Nonnull size);
 
-/// Changes whenever EPOC uses the card, or only when it writes to one on a Series 3mx.
+/// Changes whenever EPOC uses the card, or only when it writes to one on a Series 3mx or Siena.
 uint32_t psion_card_activity(const PsionMachineRef *_Nonnull machine);
 
 /// Whether EPOC is part-way through reading or writing.
